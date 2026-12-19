@@ -75,7 +75,7 @@ var GEARS=[
 ];
 var RPM_BASE=60;
 var angles=[0,0,0,0], rpm=[0,0,0,0], driving=0, lastTs=0, running=false, lampOn=true;
-var turns=0, log=[], ratio=0;
+var turns=0, log=[], ratio=0, lastDriving=0;
 
 function radius(t){ return 24+t*2.0; }
 
@@ -91,7 +91,8 @@ function layout(){
 layout();
 
 function computeSpeeds(){
-  rpm[0]=RPM_BASE*(driving/100);
+  var d=running?driving:lastDriving;
+  rpm[0]=RPM_BASE*(d/100);
   for(var i=1;i<GEARS.length;i++){
     rpm[i]=rpm[i-1]*(GEARS[i-1].teeth/GEARS[i].teeth);
   }
@@ -240,7 +241,7 @@ cv.addEventListener("pointerdown",function(e){
   var p=toCanvas(e);
   var G0=GEARS[0];
   if(Math.hypot(p[0]-G0.cx,p[1]-G0.cy)<G0.R*1.3){
-    running=true;driving=Math.max(driving,60);
+    running=true;driving=Math.max(driving,60);lastDriving=driving;
     if(!ticker){ lastTs=0; ticker=requestAnimationFrame(loop); }
   }
 });
@@ -248,7 +249,7 @@ cv.addEventListener("pointermove",function(e){
   if(!running) return;
   var p=toCanvas(e),G0=GEARS[0];
   var d=Math.hypot(p[0]-G0.cx,p[1]-G0.cy);
-  driving=Math.max(20,Math.min(100,100-(d/(G0.R*2.4))*60));
+  driving=Math.max(20,Math.min(100,100-(d/(G0.R*2.4))*60));lastDriving=driving;
 });
 cv.addEventListener("pointerup",function(){
   if(!running) return;
