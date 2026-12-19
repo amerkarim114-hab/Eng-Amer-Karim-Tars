@@ -1,0 +1,280 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Eng Amer Karim — ترس | منظومة تروس في ورشة</title>
+<style>
+:root{--bg:#0a0908;--ink:#f2ead9;--mut:#b0a48e;--acc:#d9a45c;--line:#2a221b}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font-family:"Segoe UI",Tahoma,sans-serif;line-height:1.7}
+header{position:sticky;top:0;z-index:9;display:flex;justify-content:space-between;align-items:center;gap:12px;padding:12px 18px;background:rgba(10,9,8,.94);border-bottom:1px solid var(--line);backdrop-filter:blur(6px)}
+.brand{font-weight:700}.brand small{display:block;font-weight:400;color:var(--mut);font-size:12px}
+nav{display:flex;gap:6px;flex-wrap:wrap}
+nav a{color:var(--ink);text-decoration:none;font-size:14px;padding:6px 11px;border-radius:999px;border:1px solid transparent}
+nav a:hover{border-color:var(--acc);color:var(--acc)}
+main{max-width:1080px;margin:0 auto;padding:18px}
+section{margin:26px 0}
+h1{font-size:clamp(26px,5vw,42px);margin:8px 0 6px}
+h2{font-size:20px;margin:0 0 10px;color:var(--acc)}
+p.lead{color:var(--mut);margin:0 0 14px;max-width:64ch}
+.stage{position:relative;border:1px solid var(--line);border-radius:16px;overflow:hidden;background:#100c09}
+canvas#train{display:block;width:100%;height:auto;touch-action:none;cursor:grab}
+.hud{position:absolute;inset-inline:0;bottom:0;display:flex;gap:8px;flex-wrap:wrap;justify-content:center;padding:8px}
+.hud span{background:rgba(16,12,9,.86);border:1px solid var(--line);border-radius:999px;padding:4px 12px;font-size:13px;color:var(--mut)}
+.hud b{color:var(--ink)}
+.row{display:flex;gap:10px;flex-wrap:wrap;margin-top:12px}
+button{font:inherit;cursor:pointer;border-radius:999px;padding:8px 16px;border:1px solid var(--acc);background:transparent;color:var(--acc)}
+button:hover{background:var(--acc);color:#1a1208}
+table{width:100%;border-collapse:collapse;font-size:14px}
+th,td{border-bottom:1px solid var(--line);padding:8px 10px;text-align:right;color:var(--mut)}
+th{color:var(--acc);font-weight:600}
+td b{color:var(--ink)}
+.log{list-style:none;margin:0;padding:0;display:grid;gap:6px;max-height:260px;overflow:auto}
+.log li{display:flex;justify-content:space-between;gap:10px;border:1px solid var(--line);border-radius:10px;padding:7px 12px;font-size:14px;color:var(--mut)}
+.log li b{color:var(--ink)}
+.about{color:var(--mut);max-width:66ch}
+footer{border-top:1px solid var(--line);color:var(--mut);font-size:13px;padding:18px;text-align:center}
+</style>
+</head>
+<body>
+<header>
+  <div class="brand">Eng Amer Karim<small>ترس — منظومة ميكانيكية</small></div>
+  <nav><a href="#gears-sec">المنظومة</a><a href="#table-sec">النسب</a><a href="#log-sec">السجل</a><a href="#about-sec">عن الموقع</a></nav>
+</header>
+<main>
+<section id="gears-sec">
+  <h1>ترس</h1>
+  <p class="lead">منظومة تروس في ورشة. اسحب الترس الأول بإيدك فيلف، وكل ترس بينقل الحركة للي بعده بنسبة أسنانه بالظبط. Esc يطفي النور.</p>
+  <div class="stage">
+    <canvas id="train"></canvas>
+    <div class="hud"><span>الترس الأول: <b id="hudRpm" data-v="0">0</b> لفة/د</span><span>آخر ترس: <b id="hudLast" data-v="0">0</b> لفة/د</span><span>نسبة النقل الكلية: <b id="hudRatio" data-v="0">0</b></span><span>لفّات: <b id="hudTurns" data-v="0">0</b></span><span>النور: <b id="hudLamp">شغال</b></span></div>
+  </div>
+  <div class="row"><button id="btnStop">وقّف</button><button id="btnLamp">النور</button></div>
+</section>
+<section id="table-sec">
+  <h2>النسب</h2>
+  <p class="lead">كل ترس وعدد أسنانه وسرعته — النسبة = أسنان الترس اللي قبله ÷ أسنانه.</p>
+  <table><thead><tr><th>الترس</th><th>الأسنان</th><th>السرعة (لفة/د)</th><th>النسبة</th></tr></thead><tbody id="gearTable"></tbody></table>
+</section>
+<section id="log-sec"><h2>السجل</h2><ul class="log" id="logList"></ul></section>
+<section id="about-sec"><h2>عن الموقع</h2><p class="about">التروس بتلف بترتيب وعكس اتجاه بعض، والسرعة بتتحسب من عدد الأسنان: ترس بأسنان أقل بيلف أسرع بنفس النسبة. الأرقام في الجدول وفوق مش مكتوبة بالإيد — كلها محسوبة من عدد الأسنان والسرعة اللي انت عملتها.</p></section>
+</main>
+<footer>Eng Amer Karim — صُنع بالليل</footer>
+<script>
+window.__errs=[];window.addEventListener("error",function(e){window.__errs.push(String(e.message));});
+(function(){
+var cv=document.getElementById("train"),S=cv.getContext("2d");
+var W=900,H=520;cv.width=W;cv.height=H;
+
+var GEARS=[
+  {teeth:36,x:0.26,y:0.46,dir:1},
+  {teeth:18,x:0.46,y:0.46,dir:-1},
+  {teeth:24,x:0.62,y:0.46,dir:1},
+  {teeth:12,x:0.74,y:0.46,dir:-1}
+];
+var RPM_BASE=60;
+var angles=[0,0,0,0], rpm=[0,0,0,0], driving=0, lastTs=0, running=false, lampOn=true;
+var turns=0, log=[], ratio=0;
+
+function radius(t){ return 24+t*2.0; }
+
+function layout(){
+  var R0=radius(GEARS[0].teeth);
+  var x=W*0.18, y=H*0.48;
+  for(var i=0;i<GEARS.length;i++){
+    var R=radius(GEARS[i].teeth);
+    if(i>0){ x+=radius(GEARS[i-1].teeth)+R+2; }
+    GEARS[i].cx=x; GEARS[i].cy=y; GEARS[i].R=R;
+  }
+}
+layout();
+
+function computeSpeeds(){
+  rpm[0]=RPM_BASE*(driving/100);
+  for(var i=1;i<GEARS.length;i++){
+    rpm[i]=rpm[i-1]*(GEARS[i-1].teeth/GEARS[i].teeth);
+  }
+  ratio=GEARS[GEARS.length-1].teeth? (GEARS[0].teeth/GEARS[GEARS.length-1].teeth):0;
+}
+
+function drawScene(){
+  var wg=S.createLinearGradient(0,0,0,H);
+  wg.addColorStop(0,"#201810");wg.addColorStop(0.62,"#15100c");wg.addColorStop(1,"#0a0705");
+  S.fillStyle=wg;S.fillRect(0,0,W,H);
+  S.strokeStyle="rgba(255,220,170,.03)";S.lineWidth=2;
+  for(var i=0;i<22;i++){var x=i*W/22;S.beginPath();S.moveTo(x,0);S.lineTo(x,H*0.82);S.stroke();}
+  /* bench */
+  var tg=S.createLinearGradient(0,H*0.62,0,H*0.74);
+  tg.addColorStop(0,"#5c3f22");tg.addColorStop(1,"#2f1f10");
+  S.fillStyle=tg;S.fillRect(0,H*0.64,W,H*0.10);
+  S.fillStyle="rgba(255,230,190,.10)";S.fillRect(0,H*0.64,W,3);
+  var fg=S.createLinearGradient(0,H*0.74,0,H);
+  fg.addColorStop(0,"#241a12");fg.addColorStop(1,"#080605");
+  S.fillStyle=fg;S.fillRect(0,H*0.74,W,H*0.26);
+  /* lamp */
+  var lx=W*0.88,ly=H*0.08;
+  S.strokeStyle="#2c211a";S.lineWidth=3;S.beginPath();S.moveTo(lx,0);S.lineTo(lx,ly);S.stroke();
+  var shg=S.createLinearGradient(lx-42,0,lx+42,0);
+  shg.addColorStop(0,"#241a12");shg.addColorStop(0.45,"#5c4430");shg.addColorStop(1,"#241a12");
+  S.fillStyle=shg;S.beginPath();S.moveTo(lx-42,ly+26);S.lineTo(lx+42,ly+26);S.lineTo(lx+18,ly-2);S.lineTo(lx-18,ly-2);S.closePath();S.fill();
+  if(lampOn){
+    var lg=S.createRadialGradient(lx,ly+28,6,lx,ly+28,W*0.50);
+    lg.addColorStop(0,"rgba(255,208,140,.26)");lg.addColorStop(0.5,"rgba(255,190,110,.09)");lg.addColorStop(1,"rgba(255,190,110,0)");
+    S.fillStyle=lg;S.beginPath();S.moveTo(lx-18,ly+26);S.lineTo(lx+18,ly+26);S.lineTo(lx+W*0.10,H);S.lineTo(lx-W*0.46,H);S.closePath();S.fill();
+    S.fillStyle="#ffe7b8";S.beginPath();S.ellipse(lx,ly+25,16,6,0,0,6.284);S.fill();
+  }
+  /* gears */
+  for(var g=0;g<GEARS.length;g++){
+    var G=GEARS[g];
+    /* shadow on bench */
+    S.fillStyle="rgba(0,0,0,.35)";
+    S.beginPath();S.ellipse(G.cx,H*0.645,G.R*0.9,7,0,0,6.284);S.fill();
+    /* body */
+    var bg=S.createRadialGradient(G.cx-G.R*0.3,G.cy-G.R*0.3,4,G.cx,G.cy,G.R);
+    bg.addColorStop(0,"#c8a86a");bg.addColorStop(0.55,"#a07c42");bg.addColorStop(1,"#6b4f26");
+    S.fillStyle=bg;
+    var teeth=G.teeth, step=6.283/teeth;
+    S.beginPath();
+    for(var t=0;t<teeth;t++){
+      var a0=angles[g]+t*step;
+      var a1=a0+step*0.42, a2=a0+step*0.58, a3=a0+step;
+      S.lineTo(G.cx+Math.cos(a0)*G.R*0.92,G.cy+Math.sin(a0)*G.R*0.92);
+      S.lineTo(G.cx+Math.cos(a1)*G.R*1.06,G.cy+Math.sin(a1)*G.R*1.06);
+      S.lineTo(G.cx+Math.cos(a2)*G.R*1.06,G.cy+Math.sin(a2)*G.R*1.06);
+      S.lineTo(G.cx+Math.cos(a3)*G.R*0.92,G.cy+Math.sin(a3)*G.R*0.92);
+    }
+    S.closePath();S.fill();
+    S.strokeStyle="rgba(30,20,8,.55)";S.lineWidth=1.6;S.stroke();
+    /* hub + spokes */
+    S.fillStyle="#3a2a14";S.beginPath();S.arc(G.cx,G.cy,G.R*0.20,0,6.284);S.fill();
+    S.strokeStyle="rgba(40,26,10,.55)";S.lineWidth=6;
+    for(var sp=0;sp<5;sp++){
+      var aa=angles[g]+sp*(6.283/5);
+      S.beginPath();S.moveTo(G.cx+Math.cos(aa)*G.R*0.22,G.cy+Math.sin(aa)*G.R*0.22);
+      S.lineTo(G.cx+Math.cos(aa)*G.R*0.78,G.cy+Math.sin(aa)*G.R*0.78);S.stroke();
+    }
+    S.fillStyle="#8d96a8";S.beginPath();S.arc(G.cx,G.cy,G.R*0.10,0,6.284);S.fill();
+    /* label */
+    S.fillStyle="rgba(245,238,220,.75)";S.font="12px Tahoma";S.textAlign="center";
+    S.fillText(G.teeth+" سن",G.cx,G.cy+G.R+26);
+    S.textAlign="start";
+  }
+  /* driving arrow */
+  if(driving>0){
+    S.strokeStyle="rgba(217,164,92,.75)";S.lineWidth=3;
+    var G0=GEARS[0], r0=G0.R+16;
+    S.beginPath();S.arc(G0.cx,G0.cy,r0,0.4,2.2);S.stroke();
+    var ax=G0.cx+Math.cos(2.2)*r0, ay=G0.cy+Math.sin(2.2)*r0;
+    S.beginPath();S.moveTo(ax,ay);S.lineTo(ax-10,ay-6);S.moveTo(ax,ay);S.lineTo(ax-4,ay+11);S.stroke();
+  }
+}
+
+function render(){
+  try{ drawScene(); }catch(e){ window.__errs.push("draw:"+e.message); }
+  computeSpeeds();
+  var hr=document.getElementById("hudRpm");
+  hr.textContent=Math.round(rpm[0]);hr.setAttribute("data-v",String(Math.round(rpm[0])));
+  var hl=document.getElementById("hudLast");
+  hl.textContent=Math.round(rpm[rpm.length-1]);hl.setAttribute("data-v",String(Math.round(rpm[rpm.length-1])));
+  var hratio=document.getElementById("hudRatio");
+  var rr=Math.round((GEARS[0].teeth/GEARS[GEARS.length-1].teeth)*100)/100;
+  hratio.textContent=rr;hratio.setAttribute("data-v",String(rr));
+  var ht=document.getElementById("hudTurns");
+  ht.textContent=turns;ht.setAttribute("data-v",String(turns));
+  document.getElementById("hudLamp").textContent=lampOn?"شغال":"مطفي";
+  /* table */
+  var tb=document.getElementById("gearTable");
+  tb.innerHTML="";
+  for(var i=0;i<GEARS.length;i++){
+    var tr=document.createElement("tr");
+    var prev=i>0?GEARS[i-1].teeth/GEARS[i].teeth:1;
+    tr.innerHTML="<td><b>"+(i+1)+"</b></td><td>"+GEARS[i].teeth+"</td><td>"+Math.round(rpm[i])+"</td><td>"+Math.round(prev*100)/100+"</td>";
+    tb.appendChild(tr);
+  }
+  var lg=document.getElementById("logList");
+  lg.innerHTML="";
+  for(var j=log.length-1;j>=0;j--){
+    var li=document.createElement("li");
+    var a=document.createElement("b");a.textContent="تشغيل "+(j+1);
+    var b=document.createElement("span");b.textContent=log[j]+" لفة";
+    li.appendChild(a);li.appendChild(b);lg.appendChild(li);
+  }
+}
+
+var AC=null, ticker=null, lastClick=0;
+function click(freq){
+  try{
+    AC=AC||new (window.AudioContext||window.webkitAudioContext)();
+    var t=AC.currentTime,o=AC.createOscillator(),g=AC.createGain();
+    o.type="square";o.frequency.value=freq;
+    g.gain.setValueAtTime(0.035,t);
+    g.gain.exponentialRampToValueAtTime(0.001,t+0.05);
+    o.connect(g);g.connect(AC.destination);o.start(t);o.stop(t+0.06);
+  }catch(e){ window.__errs.push("audio:"+e.message); }
+}
+
+function loop(ts){
+  if(!running){ ticker=null; lastTs=0; return; }
+  if(!lastTs) lastTs=ts;
+  var dt=Math.min(120,ts-lastTs); lastTs=ts;
+  for(var i=0;i<GEARS.length;i++){
+    var deg=rpm[i]*6*dt/1000;                 /* degrees per frame */
+    angles[i]+=deg*Math.PI/180*GEARS[i].dir;
+  }
+  /* turns counter follows gear 0 revolutions */
+  var rev=rpm[0]*dt/60000;
+  turns=Math.round((turns+rev)*100)/100;
+  if(Date.now()-lastClick>Math.max(40,600/Math.max(1,rpm[0]/30))){
+    click(320+Math.min(600,rpm[0]*4));lastClick=Date.now();
+  }
+  render();
+  ticker=requestAnimationFrame(loop);
+}
+
+function toCanvas(e){
+  var r=cv.getBoundingClientRect();
+  return [(e.clientX-r.left)*(W/r.width),(e.clientY-r.top)*(H/r.height)];
+}
+cv.addEventListener("pointerdown",function(e){
+  var p=toCanvas(e);
+  var G0=GEARS[0];
+  if(Math.hypot(p[0]-G0.cx,p[1]-G0.cy)<G0.R*1.3){
+    running=true;driving=Math.max(driving,60);
+    if(!ticker){ lastTs=0; ticker=requestAnimationFrame(loop); }
+  }
+});
+cv.addEventListener("pointermove",function(e){
+  if(!running) return;
+  var p=toCanvas(e),G0=GEARS[0];
+  var d=Math.hypot(p[0]-G0.cx,p[1]-G0.cy);
+  driving=Math.max(20,Math.min(100,100-(d/(G0.R*2.4))*60));
+});
+cv.addEventListener("pointerup",function(){
+  if(!running) return;
+  running=false;
+  if(turns>0) log.push(Math.round(turns*10)/10);
+  driving=0;
+  render();
+});
+window.addEventListener("keydown",function(e){ if(e.key==="Escape"){ lampOn=!lampOn; render(); } });
+document.getElementById("btnStop").addEventListener("click",function(){ running=false; driving=0; render(); });
+document.getElementById("btnLamp").addEventListener("click",function(){lampOn=!lampOn;render();});
+
+window.__tars={state:function(){
+  return {rpm0:+document.getElementById("hudRpm").getAttribute("data-v"),
+    rpmLast:+document.getElementById("hudLast").getAttribute("data-v"),
+    ratio:+document.getElementById("hudRatio").getAttribute("data-v"),
+    turns:+document.getElementById("hudTurns").getAttribute("data-v"),
+    turnsRaw:turns,
+    logRows:document.querySelectorAll("#logList li").length,
+    tableRows:document.querySelectorAll("#gearTable tr").length,
+    teeth:GEARS.map(function(g){return g.teeth;}),
+    speeds:rpm.map(function(r){return Math.round(r);}),
+    running:running,lampOn:lampOn};
+}};
+render();
+})();
+</script>
+</body>
+</html>
